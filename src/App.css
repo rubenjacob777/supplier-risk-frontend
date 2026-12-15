@@ -115,3 +115,11 @@ tr.clickable { cursor: pointer; }
 .switch { text-align: center; color: var(--muted); font-size: 0.9rem; margin-top: 14px; }
 .link { background: none; border: 0; color: var(--blue); cursor: pointer; font-size: inherit; padding: 0; }
 .link:hover { text-decoration: underline; }
+
+/* reviews */
+.form-row select { flex: 1; min-width: 150px; }
+.reviews-panel { margin-bottom: 24px; }
+.review { border-top: 1px solid var(--border); padding: 12px 0; }
+.review:first-of-type { border-top: 0; }
+.review-head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 0.9rem; }
+.review-text { margin: 6px 0 0; color: var(--text); }

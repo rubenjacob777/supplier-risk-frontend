@@ -116,6 +116,8 @@ export default function Suppliers({ onLogout, onSelect }) {
                   <th>Location</th>
                   <th>Late orders</th>
                   <th>Rating</th>
+                  <th>Quality</th>
+                  <th>Service</th>
                   <th>Risk level</th>
                 </tr>
               </thead>
@@ -127,11 +129,13 @@ export default function Suppliers({ onLogout, onSelect }) {
                     <td>{s.location}</td>
                     <td>{s.late_orders} of {s.delivered_orders}</td>
                     <td><StarRating rating={s.rating} /></td>
+                    <td>{s.avg_quality !== null ? `${s.avg_quality} / 10` : "–"}</td>
+                    <td>{s.avg_communication !== null ? `${s.avg_communication} / 5` : "–"}</td>
                     <td><RiskBadge level={s.risk_level} /></td>
                   </tr>
                 ))}
                 {filtered.length === 0 && (
-                  <tr><td colSpan="6" className="state">No suppliers match your filters.</td></tr>
+                  <tr><td colSpan="8" className="state">No suppliers match your filters.</td></tr>
                 )}
               </tbody>
             </table>

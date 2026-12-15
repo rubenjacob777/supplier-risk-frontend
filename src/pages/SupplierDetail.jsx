@@ -1,9 +1,9 @@
-import { apiFetch } from "../api";
-import AddOrderForm from "../components/AddOrderForm";
 import { useEffect, useState } from "react";
+import { apiFetch } from "../api";
 import RiskBadge from "../components/RiskBadge";
-
-const API_URL = "http://localhost:5001";
+import StarRating from "../components/StarRating";
+import AddOrderForm from "../components/AddOrderForm";
+import AddReviewForm from "../components/AddReviewForm";
 
 export default function SupplierDetail({ id, onBack, onLogout }) {
   const [supplier, setSupplier] = useState(null);
@@ -19,6 +19,9 @@ export default function SupplierDetail({ id, onBack, onLogout }) {
       .then((data) => setSupplier(data))
       .catch(() => setError("Could not load this supplier."));
   }, [id, refresh]);
+
+  const r = supplier ? supplier.rating : null;
+  const reload = () => setRefresh((x) => x + 1);
 
   return (
     <div className="app">
@@ -43,26 +46,89 @@ export default function SupplierDetail({ id, onBack, onLogout }) {
               <RiskBadge level={supplier.risk_level} />
             </div>
 
+            <section className="panel rating-panel">
+              <h3 className="panel-title">Supplier rating</h3>
+              {!r ? (
+                <p className="muted">
+                  Not rated yet. Add a delivered order or a review to create a rating.
+                </p>
+              ) : (
+                <div className="rating-body">
+                  <div className="rating-big">
+                    <span className={`grade-large grade-${r.grade}`}>{r.grade}</span>
+                    <div>
+                      <div className="score">{r.score}<span> / 100</span></div>
+                      <StarRating rating={r} />
+                    </div>
+                  </div>
+
+                  <div className="breakdown">
+                    {(r.components || []).map((c) => (
+                      <div key={c.key}>
+                        <div className="bar-row">
+                          <span>{c.label} ({c.detail})</span>
+                          <span>{c.available ? `${c.points} / ${c.max_points}` : "No data"}</span>
+                        </div>
+                        <div className="bar">
+                          <div style={{ width: c.available && c.max_points ? `${(c.points / c.max_points) * 100}%` : "0%" }} />
+                        </div>
+                      </div>
+                    ))}
+
+                    {!r.complete && (
+                      <p className="note">
+                        Some parts have no data yet, so the score uses only the parts that do.
+                        Add orders or reviews to complete it.
+                      </p>
+                    )}
+                    {r.limited_data && (
+                      <p className="note">
+                        Limited data: based on {supplier.delivered_orders} delivered
+                        order{supplier.delivered_orders === 1 ? "" : "s"} and {supplier.review_count} review
+                        {supplier.review_count === 1 ? "" : "s"}, so this rating may change a lot.
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+            </section>
+
             <section className="cards three">
               <div className="card">
-                <span className="card-label">Total orders</span>
-                <span className="card-value">{supplier.total_orders}</span>
-              </div>
-              <div className="card">
                 <span className="card-label">Late orders</span>
-                <span className="card-value red">{supplier.late_orders}</span>
+                <span className="card-value red">{supplier.late_orders} of {supplier.delivered_orders}</span>
               </div>
               <div className="card">
-                <span className="card-label">On-time rate</span>
-                <span className="card-value green">
-                  {supplier.total_orders
-                    ? Math.round(((supplier.total_orders - supplier.late_orders) / supplier.total_orders) * 100) + "%"
-                    : "–"}
+                <span className="card-label">Material quality</span>
+                <span className="card-value">
+                  {supplier.avg_quality !== null ? `${supplier.avg_quality} / 10` : "–"}
+                </span>
+              </div>
+              <div className="card">
+                <span className="card-label">Communication & service</span>
+                <span className="card-value">
+                  {supplier.avg_communication !== null ? `${supplier.avg_communication} / 5` : "–"}
                 </span>
               </div>
             </section>
 
-            <AddOrderForm supplierId={id} onAdded={() => setRefresh((r) => r + 1)} />
+            <AddReviewForm supplierId={id} onAdded={reload} />
+
+            <section className="panel reviews-panel">
+              <h3 className="panel-title">Reviews ({supplier.review_count})</h3>
+              {(supplier.reviews || []).length === 0 && <p className="muted">No reviews yet.</p>}
+              {(supplier.reviews || []).map((v) => (
+                <div className="review" key={v.id}>
+                  <div className="review-head">
+                    <span><strong>Quality {v.quality}/10</strong> · <strong>Service {v.communication}/5</strong></span>
+                    <span className="muted">{v.reviewer} · {v.date}</span>
+                  </div>
+                  {v.comment && <p className="review-text">{v.comment}</p>}
+                </div>
+              ))}
+            </section>
+
+            <AddOrderForm supplierId={id} onAdded={reload} />
 
             <section className="panel">
               <h3 className="panel-title">Order history</h3>
@@ -78,7 +144,7 @@ export default function SupplierDetail({ id, onBack, onLogout }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {supplier.orders.map((o) => (
+                  {(supplier.orders || []).map((o) => (
                     <tr key={o.id}>
                       <td>{o.order_date}</td>
                       <td>{o.promised_date}</td>
@@ -92,7 +158,7 @@ export default function SupplierDetail({ id, onBack, onLogout }) {
                       </td>
                     </tr>
                   ))}
-                  {supplier.orders.length === 0 && (
+                  {(supplier.orders || []).length === 0 && (
                     <tr><td colSpan="6" className="state">No orders yet.</td></tr>
                   )}
                 </tbody>
